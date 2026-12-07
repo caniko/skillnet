@@ -41,10 +41,13 @@ skillnet hook status
 
 `skillnet project list` prints explicit and `project_discovery`-resolved
 projects. With `--format json`, rows include `name`, `path`, `source`, and
-`relative_path`. Discovery scans direct children of configured project-tree
-classes only when a direct child is a Git checkout with a real `.skills`
-directory. Protected roots and compatibility aliases stay explicit, and
-`project add`/`project remove` never mutate discovered entries.
+`relative_path`. Discovery scans direct children of enabled primary
+project-tree classes when a direct child is a Git checkout (including linked
+worktrees with a `.git` file) containing the configured skill-store marker
+directory (default `.skills`). Keep protected roots and worktrees outside
+enabled primary classes if they should not be discovered; compatibility aliases
+stay explicit, and `project add`/`project remove` never mutate discovered
+entries.
 
 Project-tree schemas 1 and 2 share this confined primary-class discovery;
 unknown versions fail before scanning.

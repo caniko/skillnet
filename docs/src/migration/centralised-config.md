@@ -218,8 +218,10 @@ Only use fields that the catalog schema already accepts: `path_prefix`,
 ## CLI-Only Workflows
 
 Home Manager installs the binary, renders optional config files, and exports
-session variables. It does not run `skillnet sync`, `skillnet hook install`, or
-other `skillnet` commands during activation. After `home-manager switch`, run
+session variables. By default it does not run `skillnet` commands during
+activation, except that when `bundlesRoot` is unset and external manifests or
+templates are configured, activation runs global `skillnet sync --no-promote`.
+Hook installation remains manual. After `home-manager switch`, run
 materialisation and hook workflows explicitly:
 
 ```sh
