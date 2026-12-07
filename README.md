@@ -84,7 +84,7 @@ programs.skillnet = {
 };
 ```
 
-Exported as `hmModules.default` and `hmModules.skillnet`, the module puts `skillnet` on `PATH`. Declaring `settings` renders `$XDG_CONFIG_HOME/skillnet/skillnet.toml` (discovered by default) with `skillsRoot`, `mirrorRoot`, and declarative database options folded in. Note that `database.urlFile` is read through Bash, Zsh, or Fish shell initialization to export `SKILLNET_DATABASE_URL`, so commands and hooks relying on `urlFile` must inherit that environment variable. Declaring `catalogSettings` renders `$XDG_CONFIG_HOME/skillnet/skillnet.catalog.toml`. Without `settings`, you can keep user-managed TOMLs in the standard XDG location or optionally point `programs.skillnet.configFile` and `programs.skillnet.catalogConfigFile` at custom paths. Under SQLite, the module exports `skillnet_DATA_DIR` and `SKILLNET_DATA_DIR` for compatibility; the CLI creates runtime database directories on demand.
+Exported as `hmModules.default` and `hmModules.skillnet`, the module puts `skillnet` on `PATH`. Declaring `settings` (or setting `host`, nonempty `subscriptions`, or nonempty `externalManifests`) renders `$XDG_CONFIG_HOME/skillnet/skillnet.toml` (discovered by default) with `skillsRoot`, `mirrorRoot`, and declarative database options folded in. Note that `database.urlFile` is read through Bash, Zsh, or Fish shell initialization to export `SKILLNET_DATABASE_URL`, so commands and hooks relying on `urlFile` must inherit that environment variable. Declaring `catalogSettings` renders `$XDG_CONFIG_HOME/skillnet/skillnet.catalog.toml`. When `settings = null` and none of `host`, nonempty `subscriptions`, or nonempty `externalManifests` are configured, you can keep a user-managed `skillnet.toml` in the standard XDG location; `programs.skillnet.configFile` and `programs.skillnet.catalogConfigFile` explicitly select different files. Under SQLite, the module exports `skillnet_DATA_DIR` and `SKILLNET_DATA_DIR` for compatibility; the CLI creates runtime database directories on demand.
 
 To declare the `ai-skills` checkout path, set `skillsRoot` (on atlas):
 
@@ -111,7 +111,12 @@ Default builds include Postgres support. If you override `programs.skillnet.pack
 
 Because `database.url` lands in the Nix store, prefer `database.urlFile` for production secrets so the URL is read from a file at shell initialization time.
 
-By default, Home Manager does not run `skillnet` commands during activation—except when `bundlesRoot` is unset and external manifests or templates are configured, in which case activation runs global `skillnet sync --no-promote`. Hook installation remains manual. After a rebuild or `home-manager switch`, run materialisation and hook workflows explicitly:
+By default, Home Manager does not run `skillnet` commands during activation—except when `bundlesRoot` is unset and `externalManifests` or `settings.templates` are configured:
+
+- With `settings.templates` only, activation runs `skillnet --allow-dirty-destination sync --scope global --no-promote` (bypassing the destination cleanliness check).
+- With nonempty `externalManifests`, activation adds `--allow-delete` (`skillnet --allow-dirty-destination sync --scope global --no-promote --allow-delete`), which can recursively delete stale real directories from global views. Move or back up any authored directories in global views before running `home-manager switch`.
+
+Hook installation remains manual. After a rebuild or `home-manager switch`, run materialisation and hook workflows explicitly:
 
 ```sh
 skillnet sync
@@ -179,7 +184,7 @@ Until the artifact-upload workflow is available, the hosted development shell em
 
 Placing `Skillnet.pkl` at a canonical store root enables manifest-driven composition via the Rust `pklr` integration. Local imports stay confined to that store; environment, network, temp-dir, and glob access are disabled.
 
-A manifest declares `schemaVersion = 1`, `schemaVersion = 2`, or `schemaVersion = 3` and a `skills` mapping. Unlisted skills stay entrypoints; listed skills may set `role = "entrypoint"` or `role = "reference"` and declare `dependencies`. `defaultDependencies` applies to canonical skills without a custom dependency list. Canonical entries backed by `source` use only their explicit `dependencies`, which keeps reference-only source entries from depending on themselves through a global default; external manifests keep their own `defaultDependencies` for source-backed entries.
+A manifest declares `schemaVersion = 1`, `schemaVersion = 2`, or `schemaVersion = 3` and a `skills` mapping. Unlisted skills stay entrypoints; listed skills may set `role = "entrypoint"` or `role = "reference"` and declare `dependencies`. Canonical entrypoint directories receive `defaultDependencies` **in addition to** their explicit `dependencies`, whereas canonical `role = "reference"` directories and canonical entries backed by `source` use only their explicit `dependencies` (which keeps reference entries from depending on themselves through a global default); external manifests keep their own `defaultDependencies` for source-backed entries. In the example below, `graphify-policy` is declared `role = "reference"` (and its directory must exist in the canonical store) so it does not inherit itself:
 
 ```pkl
 class Skill {
@@ -191,6 +196,7 @@ class Skill {
 schemaVersion = 1
 defaultDependencies = List("graphify-policy")
 skills: Mapping<String, Skill> = new {
+  ["graphify-policy"] = new { role = "reference" }
   ["fix-loop"] = new { dependencies = List("fix-loop-ref") }
   ["fix-loop-ref"] = new {
     role = "reference"
@@ -199,7 +205,7 @@ skills: Mapping<String, Skill> = new {
 }
 ```
 
-Manifest-enabled scopes materialise bundles under `<dataDir>/bundles/<scope>`, expose only entrypoints in views, and link dependencies inside each bundle at `.skillnet/deps/<skill>`. Bundle scopes require symlink views; global views link directly to canonical only when no bundle is planned.
+Manifest-enabled scopes materialise bundles under `<dataDir>/bundles/<scope>` by default—for CLI sync, the global scope bundles at `<dataDir>/bundles/global`, or `<bundles_root>/global` when `bundles_root` is configured—expose only entrypoints in views, and link dependencies inside each bundle at `.skillnet/deps/<skill>`. Bundle scopes require symlink views; global views link directly to canonical only when no bundle is planned.
 
 Schema version 2 adds optional per-user filtering. `defaultUsers` applies when a skill omits `users`; omitting the default leaves the manifest unrestricted for backwards compatibility, while an explicit empty list denies every user. When a manifest declares access, `skillnet.toml` must set `user` (Home Manager writes `home.username`), and every dependency of a materialised skill must also be granted to that user.
 
@@ -319,7 +325,7 @@ cargo test-pg
 `skillnet` separates canonical skill stores from derived agent views:
 
 - Global canonical skills default to `global/`; project canonical stores live at `<project>/.skills`.
-- Declarative project discovery scans enabled primary project-tree classes for Git checkouts (including linked worktrees with a `.git` file) containing the configured skill-store marker directory (default `.skills`); keep protected roots and worktrees outside enabled primary classes if you do not want them discovered.
+- Declarative project discovery checks direct children of enabled primary project-tree classes for real Git checkout directories (including linked worktrees with a `.git` file) containing a real marker directory (`project_discovery.marker`, default `.skills`), skipping symlinked checkout directories and symlinked markers. `project_discovery.marker` controls discovery eligibility only—a custom marker does not move the canonical store from `.skills`. Keep protected roots and worktrees outside enabled primary classes if you do not want them discovered.
 - Home Manager supplies project-tree JSON and policy via `project_discovery`; do not maintain discovered entries with `skillnet project add`. Protected projects and compatibility scope names can still be declared as explicit `[[projects]]` entries when needed.
 - Project working copies materialise from canonical at `canonical_rel` (default `.agents/skills`).
 - Global and project views (such as `.claude/skills`) are generated symlink views; project views use per-skill relative symlinks into the project working copy.
@@ -331,7 +337,7 @@ Config lives at `$XDG_CONFIG_HOME/skillnet/skillnet.toml` and catalog metadata a
 
 ## Command Surface
 
-Top-level commands:
+Common top-level commands (run `skillnet --help` for the full list):
 
 - `status`
 - `completions`

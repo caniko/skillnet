@@ -1,6 +1,6 @@
 # Command Surface
 
-Top-level commands:
+Common top-level commands (run `skillnet --help` for the full list):
 
 - `status`: show canonical store, view drift, destination, and catalog health.
 - `doctor`: check configured views for invariant violations.
@@ -41,13 +41,15 @@ skillnet hook status
 
 `skillnet project list` prints explicit and `project_discovery`-resolved
 projects. With `--format json`, rows include `name`, `path`, `source`, and
-`relative_path`. Discovery scans direct children of enabled primary
-project-tree classes when a direct child is a Git checkout (including linked
-worktrees with a `.git` file) containing the configured skill-store marker
-directory (default `.skills`). Keep protected roots and worktrees outside
-enabled primary classes if they should not be discovered; compatibility aliases
-stay explicit, and `project add`/`project remove` never mutate discovered
-entries.
+`relative_path`. Discovery checks direct children of enabled primary
+project-tree classes for real Git checkout directories (including linked
+worktrees with a `.git` file) containing a real marker directory
+(`project_discovery.marker`, default `.skills`), skipping symlinked checkout
+directories and symlinked markers. `project_discovery.marker` controls
+discovery eligibility only—a custom marker does not move the canonical store
+from `.skills`. Keep protected roots and worktrees outside enabled primary
+classes if they should not be discovered; compatibility aliases stay explicit,
+and `project add`/`project remove` never mutate discovered entries.
 
 Project-tree schemas 1 and 2 share this confined primary-class discovery;
 unknown versions fail before scanning.
@@ -83,13 +85,15 @@ skillnet export --skill visual-rubric
 skillnet --dry-run export --source skills
 ```
 
-It exports each immediate child directory containing `SKILL.md` to the global
-canonical store and syncs global views such as `~/.agents/skills`. Pass
-`--source <PATH>` for another source directory, `--no-view-sync` to skip view
-sync, and `--prune` to remove valid global skill directories absent from the
-source listing. Known examples include `fragpipe/skills/*`, `tzu/skills/*`, and
-`visual-rubric/skills/visual-rubric`. `.skills/` directories are usually
-project-scoped; export them only with an explicit `--source .skills`.
+It exports each immediate child directory containing `SKILL.md` or
+`SKILL.md.tmpl` to the global canonical store and syncs global views such as
+`~/.agents/skills` (a non-hidden, non-directory child in the source directory
+aborts export). Pass `--source <PATH>` for another source directory,
+`--no-view-sync` to skip view sync, and `--prune` to remove valid global skill
+directories absent from the source listing. Known examples include
+`fragpipe/skills/*`, `tzu/skills/*`, and `visual-rubric/skills/visual-rubric`.
+`.skills/` directories are usually project-scoped; export them only with an
+explicit `--source .skills`.
 
 `skillnet sync` resolves selected global and project views from `skillnet.toml`,
 materialises view symlinks and project working copies, bootstraps project
@@ -220,8 +224,9 @@ Status-aware sync repairs hardlink working copies:
 - cross-filesystem hardlink failures error without copying or symlinking.
 
 `skillnet project clone --all` clones missing configured projects that set
-`origin`, then runs `skillnet project sync --all`. Existing paths are skipped,
-`--dry-run` previews clones without invoking Git, and HTTPS origins are refused
+`origin`, and runs follow-up `skillnet project sync --all` only if it cloned at
+least one project. Existing paths are skipped, `--dry-run` previews clones
+without invoking Git, and strict mode rejects both HTTP and HTTPS origins
 unless `--ssh-strict=false` is passed.
 
 Inspect drift without mutating files via `view status|diff` and

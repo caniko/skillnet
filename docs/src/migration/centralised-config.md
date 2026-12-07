@@ -219,8 +219,17 @@ Only use fields that the catalog schema already accepts: `path_prefix`,
 
 Home Manager installs the binary, renders optional config files, and exports
 session variables. By default it does not run `skillnet` commands during
-activation, except that when `bundlesRoot` is unset and external manifests or
-templates are configured, activation runs global `skillnet sync --no-promote`.
+activation, except when `bundlesRoot` is unset and `externalManifests` or
+`settings.templates` are configured:
+
+- With `settings.templates` only, activation runs
+  `skillnet --allow-dirty-destination sync --scope global --no-promote`
+  (bypassing the destination cleanliness check).
+- With nonempty `externalManifests`, activation adds `--allow-delete`
+  (`skillnet --allow-dirty-destination sync --scope global --no-promote --allow-delete`),
+  which can recursively remove stale real directories from global views. Move
+  or back up any authored directories in global views before switching.
+
 Hook installation remains manual. After `home-manager switch`, run
 materialisation and hook workflows explicitly:
 
