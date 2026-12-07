@@ -132,7 +132,7 @@ Options:
 - `programs.skillnet.mirrorRoot`: legacy mirror destination option; must match `skillsRoot` when both are set.
 - `programs.skillnet.database.backend`: `sqlite` or `postgres` (default `postgres`).
 - `programs.skillnet.database.path`: optional SQLite path (defaults to `<dataDir>/multi-phase-plan/calibration.sqlite`); the Home Manager module exports both `skillnet_DATA_DIR` and `SKILLNET_DATA_DIR`, which take precedence over `[database].path`, so Home Manager users should set `programs.skillnet.dataDir` instead (see [Calibration](docs/src/calibration.md#home-manager-consumers) to use an explicit path).
-- `programs.skillnet.database.url`: written into generated `skillnet.toml` when `settings` is declared, or exported as `SKILLNET_DATABASE_URL` for user-managed config.
+- `programs.skillnet.database.url`: written into the Nix-store-backed generated `skillnet.toml` whenever Home Manager generates config (`settings != null`, `host != null`, nonempty `subscriptions`, or nonempty `externalManifests`), and exported as `SKILLNET_DATABASE_URL` in `hm-session-vars.sh` whenever `database.backend = "postgres"`, `database.urlFile == null`, and `settings == null` (so with `settings = null` plus `host`, `subscriptions`, or `externalManifests`, it is both written to the generated TOML in the Nix store and exported; prefer `database.urlFile` to keep credentials out of the Nix store).
 - `programs.skillnet.database.urlFile`: reads a Postgres URL from a file at shell initialization time.
 - `programs.skillnet.settings` and `programs.skillnet.catalogSettings`: render `skillnet.toml` and `skillnet.catalog.toml` from Nix.
 - `programs.skillnet.configFile` and `programs.skillnet.catalogConfigFile`: point the CLI at user-managed TOML files.

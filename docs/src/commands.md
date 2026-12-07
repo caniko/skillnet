@@ -98,9 +98,10 @@ include `fragpipe/skills/*`, `tzu/skills/*`, and
 project-scoped; export them only with an explicit `--source .skills`.
 
 `skillnet sync` resolves selected global and project views from `skillnet.toml`,
-materialises view symlinks and project working copies, bootstraps project
-mirror canonicals when possible, and reports real-directory view entries that
-may need promotion to canonical.
+materialises view symlinks and project working copies, creates a missing
+`<project>/.skills` directory for an existing checkout (without importing from
+the old mirror), and reports real-directory view entries that may need promotion
+to canonical.
 
 Existing symlinks keep normal generated-view behaviour. Promotion applies to
 non-symlink entries in promotion-enabled symlink views (global hardlink views
@@ -145,6 +146,12 @@ sync. Sync diagnostics and `skillnet status` are the inspection surface:
 where `~` combines all view updates rather than counting promotions separately;
 no `RECONCILIATION.md` manifest or automatic Git commit is produced).
 
+Promotion warning: promote or adopt only real skill directories. If a
+non-symlink view entry is a regular file rather than a directory, applying a
+view-side tie-break (`--apply-promote --prefer view`) can replace the canonical
+skill with an empty directory and discard the view file; recover loose files
+manually before running promotion.
+
 Promotion flags:
 
 | Flag                         | Default | Behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -158,7 +165,7 @@ Promotion flags:
 | `--scope <SCOPE>`            | unset   | Selects scopes: named scope, `--scope projects`, or `--scope all`. Repeatable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `--all`                      | off     | Alias for `--scope all`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `--link <symlink\|hardlink>` | unset   | Overrides link strategy for this run (global scopes default to symlink; project working copies default to hardlink).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `--dry-run`                  | off     | Global flag. For top-level `skillnet sync`, previews without mutating, prints `would-*` lines, and exits `0` instead of escalating pending promotions to exit `2` (promotion diagnostics in bundle previews are informational and do not mean `--apply-promote` is supported there). Not every subcommand (such as calibration, usage recording, or hook commands) honors global `--dry-run`.                                                                                                                                                                                                                                                                                                  |
+| `--dry-run`                  | off     | Global flag. For top-level `skillnet sync`, previews without mutating, prints `would-*` lines, and exits `0` instead of escalating pending promotions to exit `2` (promotion diagnostics in bundle previews are informational and do not mean `--apply-promote` is supported there; for project scopes, `--dry-run` inspects views against the current working copy rather than `.skills`, so it can miss promotions that live `skillnet sync` detects—use `skillnet doctor` to classify project view entries against canonical). Not every subcommand (such as calibration, usage recording, or hook commands) honors global `--dry-run`.                                                     |
 | `--allow-dirty-destination`  | off     | Global flag. Bypasses existing Git cleanliness checks on canonical writes; note that `project remove --prune-mirror` checks `ctx.mirror_root` rather than the project's own repository before deleting `<project>/.skills` (verify the project repository's cleanliness before pruning), and global promotion/adoption skip the per-write project check and only look for `.git` directly inside the global canonical directory before processing each view (so a standalone Git checkout at the canonical path is checked, whereas the usual `<mirror_root>/global` subdirectory misses the enclosing repository's `.git`—check your global canonical checkout before promoting or adopting). |
 
 `--no-promote` conflicts with both `--apply-promote` and `--force`, keeping
@@ -269,6 +276,11 @@ Each status row always includes `bundle_issues`, `would_promote`,
 `needs_tie_break`, and `drift`. On drift entries, `view_mtime_nanos`,
 `canonical_mtime_nanos`, `view_sha`, and `canonical_sha` are present but
 nullable (`null` when unset) for read-only inspection of promotion decisions.
+For project scopes, `skillnet status` and `skillnet sync --dry-run` inspect
+views against the current working copy while live `skillnet sync` compares them
+against `<project>/.skills`, so both read-only commands can miss pending
+promotions; use `skillnet doctor` to classify project view entries against
+canonical.
 
 ## Doctor
 
