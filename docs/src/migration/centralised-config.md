@@ -229,6 +229,11 @@ activation, except when `bundlesRoot` is unset and `externalManifests` or
   (`skillnet --allow-dirty-destination sync --scope global --no-promote --allow-delete`),
   which can recursively remove stale real directories from global views. Move
   or back up any authored directories in global views before switching.
+- **Dry-run warning:** Because this activation entry invokes `skillnet` directly
+  rather than through Home Manager's dry-run-aware `run` helper,
+  `home-manager -n switch` is **not** a safe preview—with `externalManifests`
+  and an existing config, even a dry-run activation can modify global views and
+  delete stale real directories.
 
 Hook installation remains manual. After `home-manager switch`, run
 materialisation and hook workflows explicitly:
@@ -241,9 +246,11 @@ skillnet hook install
 ## HM-Managed Config Caveat
 
 When `programs.skillnet.settings` renders `skillnet.toml`, the resolved config
-path is under `/nix/store/` and is read-only. Commands that mutate the config,
-including `skillnet project add` and `skillnet project remove`, refuse to write
-that file.
+path is under `/nix/store/` and is read-only. Guarded config-mutating commands
+such as `skillnet project add` and `skillnet project remove` refuse to write
+that file. However, `skillnet config migrate --force` does **not** enforce this
+guard and can replace the Home Manager-managed XDG symlink on a same-filesystem
+move—do not force migration over Home Manager-managed links.
 
 For HM-managed configs, edit `programs.skillnet.settings.projects` in the Nix
 expression and run `home-manager switch` instead.

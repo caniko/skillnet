@@ -92,7 +92,7 @@ To declare the `ai-skills` checkout path, set `skillsRoot` (on atlas):
 programs.skillnet.skillsRoot = "/data/nvme0/can/canix/projects/repos/owned/github.com/caniko/ai-skills";
 ```
 
-Setting `skillsRoot` writes `skills_root` into `skillnet.toml` and exports `AI_SKILLS_REPO` for compatibility. `skillsRoot` points at the skills checkout and VCS working tree, while `dataDir` holds runtime bundles and local calibration state.
+Setting `skillsRoot` exports `AI_SKILLS_REPO` for compatibility (which ordinary mirror-root resolution does not read); it writes `skills_root` into `skillnet.toml` only when Home Manager generates `skillnet.toml` (for example with `settings = { };`), otherwise set `skills_root` in your user-managed TOML. `skillsRoot` points at the skills checkout and VCS working tree, while `dataDir` holds runtime bundles and local calibration state.
 
 Postgres is the default calibration backend and requires a connection URL. Select SQLite explicitly when needed:
 
@@ -115,6 +115,7 @@ By default, Home Manager does not run `skillnet` commands during activation—ex
 
 - With `settings.templates` only, activation runs `skillnet --allow-dirty-destination sync --scope global --no-promote` (bypassing the destination cleanliness check).
 - With nonempty `externalManifests`, activation adds `--allow-delete` (`skillnet --allow-dirty-destination sync --scope global --no-promote --allow-delete`), which can recursively delete stale real directories from global views. Move or back up any authored directories in global views before running `home-manager switch`.
+- **Dry-run warning:** Because this activation entry invokes `skillnet` directly instead of through Home Manager's dry-run-aware `run` helper, `home-manager -n switch` is **not** a safe preview—with `externalManifests` and an existing config, even a dry-run activation can modify global views and delete stale real directories.
 
 Hook installation remains manual. After a rebuild or `home-manager switch`, run materialisation and hook workflows explicitly:
 
@@ -127,7 +128,7 @@ Options:
 
 - `user`: principal for schema-version-2 manifest access filtering (optional for legacy unrestricted manifests).
 - `programs.skillnet.dataDir`: runtime data directory (written as `data_dir` for both SQLite and Postgres bundles); defaults to `${config.xdg.dataHome}/skillnet`.
-- `programs.skillnet.skillsRoot`: canonical mirror destination/VCS working tree; writes `skills_root` in generated `skillnet.toml` and exports `AI_SKILLS_REPO` for compatibility (atlas uses `/data/nvme0/can/canix/projects/repos/owned/github.com/caniko/ai-skills`).
+- `programs.skillnet.skillsRoot`: canonical mirror destination/VCS working tree; exports `AI_SKILLS_REPO` for compatibility and writes `skills_root` into generated `skillnet.toml` only when Home Manager generates the TOML (e.g. `settings = { };`; otherwise set `skills_root` in your user-managed TOML).
 - `programs.skillnet.mirrorRoot`: legacy mirror destination option; must match `skillsRoot` when both are set.
 - `programs.skillnet.database.backend`: `sqlite` or `postgres` (default `postgres`).
 - `programs.skillnet.database.path`: optional SQLite path (defaults to `<dataDir>/multi-phase-plan/calibration.sqlite`); the Home Manager module exports both `skillnet_DATA_DIR` and `SKILLNET_DATA_DIR`, which take precedence over `[database].path`, so Home Manager users should set `programs.skillnet.dataDir` instead (see [Calibration](docs/src/calibration.md#home-manager-consumers) to use an explicit path).
@@ -207,7 +208,7 @@ skills: Mapping<String, Skill> = new {
 
 Manifest-enabled scopes materialise bundles under `<dataDir>/bundles/<scope>` by default—for CLI sync, the global scope bundles at `<dataDir>/bundles/global`, or `<bundles_root>/global` when `bundles_root` is configured—expose only entrypoints in views, and link dependencies inside each bundle at `.skillnet/deps/<skill>`. Bundle scopes require symlink views; global views link directly to canonical only when no bundle is planned.
 
-Schema version 2 adds optional per-user filtering. `defaultUsers` applies when a skill omits `users`; omitting the default leaves the manifest unrestricted for backwards compatibility, while an explicit empty list denies every user. When a manifest declares access, `skillnet.toml` must set `user` (Home Manager writes `home.username`), and every dependency of a materialised skill must also be granted to that user.
+Schema version 2 adds optional per-user filtering. `defaultUsers` applies when a skill omits `users`: a skill is unrestricted by user only when neither its own `users` list nor `defaultUsers` is set (explicit per-skill `users` restrictions still apply when `defaultUsers` is omitted, and an explicit empty list denies every user). When a manifest declares access, `skillnet.toml` must set `user` (Home Manager writes `home.username`), and every dependency of a materialised skill must also be granted to that user.
 
 ```pkl
 class Skill {
@@ -224,7 +225,7 @@ skills: Mapping<String, Skill> = new {
 }
 ```
 
-Schema version 3 adds `defaultHosts` and per-skill `hosts` with the same inheritance rules: omitted lists are unrestricted and empty lists deny all hosts. Configure `host = "atlas"` in `skillnet.toml` or `programs.skillnet.host = "atlas"` in Home Manager. Both user and host grants must match for every skill and dependency; a host policy without an explicit host fails before materialisation (destination host is always configured, never read from the builder hostname). Versions 1 and 2 remain supported.
+Schema version 3 adds `defaultHosts` and per-skill `hosts` with the same inheritance rules: a skill is unrestricted by host only when neither its own `hosts` list nor `defaultHosts` is set (explicit per-skill `hosts` restrictions still apply when `defaultHosts` is omitted), and empty lists deny all hosts. Configure `host = "atlas"` in `skillnet.toml` or `programs.skillnet.host = "atlas"` in Home Manager. Both user and host grants must match for every skill and dependency; a host policy without an explicit host fails before materialisation (destination host is always configured, never read from the builder hostname). Versions 1 and 2 remain supported.
 
 Select Postgres via environment variable:
 

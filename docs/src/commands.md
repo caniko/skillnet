@@ -86,14 +86,16 @@ skillnet --dry-run export --source skills
 ```
 
 It exports each immediate child directory containing `SKILL.md` or
-`SKILL.md.tmpl` to the global canonical store and syncs global views such as
+`SKILL.md.tmpl` to the global canonical store—replacing any same-named
+destination directory even without `--prune`—and syncs global views such as
 `~/.agents/skills` (a non-hidden, non-directory child in the source directory
-aborts export). Pass `--source <PATH>` for another source directory,
-`--no-view-sync` to skip view sync, and `--prune` to remove valid global skill
-directories absent from the source listing. Known examples include
-`fragpipe/skills/*`, `tzu/skills/*`, and `visual-rubric/skills/visual-rubric`.
-`.skills/` directories are usually project-scoped; export them only with an
-explicit `--source .skills`.
+aborts export; never point `--source` at the global canonical store itself).
+Pass `--source <PATH>` for another source directory, `--no-view-sync` to skip
+view sync, and `--prune` to remove valid global skill directories absent from
+the source listing (`--prune` spares template directories). Known examples
+include `fragpipe/skills/*`, `tzu/skills/*`, and
+`visual-rubric/skills/visual-rubric`. `.skills/` directories are usually
+project-scoped; export them only with an explicit `--source .skills`.
 
 `skillnet sync` resolves selected global and project views from `skillnet.toml`,
 materialises view symlinks and project working copies, bootstraps project
