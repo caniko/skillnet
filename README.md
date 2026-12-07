@@ -278,7 +278,7 @@ skillnet models list --caches ./snapshots                 # override the cache d
 Inspect configured scopes and view drift:
 
 ```sh
-skillnet status
+skillnet status --all
 skillnet scope list
 ```
 

@@ -102,9 +102,10 @@ non-symlink view entry, the comparator checks:
 
 - **Missing canonical sibling** -> `AdoptCandidate` (evaluated before checking
   mtimes).
-- **Future view mtime** (newest mtime ahead of wall clock) -> downgraded to
-  `EqualMtimeDifferentContent` even when content is identical, requiring an
-  explicit `--prefer` tie-break.
+- **Future view mtime** (newest regular-file or symlink mtime ahead of wall
+  clock; a future mtime on the root or a nested directory alone does not
+  trigger this veto) -> downgraded to `EqualMtimeDifferentContent` even when
+  content is identical, requiring an explicit `--prefer` tie-break.
 - **Matching content signature** (relative paths, file bytes, and symlink
   targets for regular files and symlinks only—empty directories and
   executable-bit-only diffs are not included, so empty-directory-only or
@@ -270,13 +271,18 @@ nullable (`null` when unset) for read-only inspection of promotion decisions.
 - broken or unexpected symlink targets.
 
 Missing configured project repositories emit warnings so partially bootstrapped
-hosts are not flagged as corrupted. Non-symlink view entries use the same
-comparator as `skillnet sync`:
+hosts are not flagged as corrupted. Non-symlink view entries are classified
+with the same comparator as `skillnet sync` (automatic relinking and promotion
+guidance below apply only to promotion-enabled symlink views; bundle-view
+classifications are diagnostic only, and ordinary `skillnet sync` rejects a
+real bundle-view entry rather than relinking it):
 
 - `Identical` and `AdoptCandidate` report as Info (do not cause a non-zero
-  exit). If a promotion run was interrupted after updating canonical and before
-  relinking, the matching view directory reports as `Identical` (Info) and
-  rerunning `skillnet sync` relinks it—unless the view contains a future mtime,
+  exit). In a promotion-enabled symlink view, if a promotion run was
+  interrupted after updating canonical and before relinking, the matching view
+  directory reports as `Identical` (Info) and rerunning `skillnet sync` relinks
+  it—unless a regular file or symlink in the view has a future mtime (a future
+  mtime on the root or a nested directory alone does not prevent relinking),
   which downgrades it to `EqualMtimeDifferentContent` and still requires an
   explicit `--prefer` tie-break; a missing link is reported separately.
 - `ViewNewer` reports as Warn (non-zero exit).
