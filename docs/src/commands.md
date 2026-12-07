@@ -106,27 +106,31 @@ non-symlink view entry, the comparator checks:
   `EqualMtimeDifferentContent` even when content is identical, requiring an
   explicit `--prefer` tie-break.
 - **Matching content signature** (relative paths, file bytes, and symlink
-  targets; executable-bit-only diffs are not included, so mode-only edits can
-  be discarded on relink) -> `Identical`, automatically relinked to a symlink.
-- **Path divergence when mtimes differ** (older side has paths absent from the
-  newer side; checked only when mtimes differ) -> `BothAdvanced`, preventing
-  "newer wins" and requiring `--prefer`.
+  targets for regular files and symlinks only—empty directories and
+  executable-bit-only diffs are not included, so empty-directory-only or
+  mode-only edits can be discarded on relink) -> `Identical`, automatically
+  relinked to a symlink.
+- **Path divergence when mtimes differ** (older side has regular-file or
+  symlink paths absent from the newer side; checked only when mtimes differ) ->
+  `BothAdvanced`, preventing "newer wins" and requiring `--prefer`.
 - **View newer / canonical newer / equal mtime with different content** ->
   `ViewNewer`, `CanonicalNewer`, or `EqualMtimeDifferentContent`.
 
 By default, `skillnet sync` still performs clean symlink updates for other
 entries and automatically relinks `Identical` entries, while printing pending
 promotion/conflict lines and exiting `2` when unresolved entries remain; pass
-global `--dry-run` for a non-mutating preview. With `--apply-promote`,
-replacement promotion stages and replaces one whole skill at a time (copying
-into staging, removing the existing canonical directory, renaming the staged
-copy into place, then relinking the view), preserving mtimes and permissions;
-there is no per-file three-way merge or crash-atomic transactional rollback (an
-interruption can leave canonical absent or the view unlinked). Adoption
-(`--apply-promote --adopt-new`) copies the new skill into canonical and leaves
-the real view directory in place to be relinked on a later sync. Sync
-diagnostics and `skillnet status` are the inspection surface: `skillnet sync`
-prints both mtimes for `would promote`, short hashes for
+global `--dry-run` for a non-mutating preview of top-level `skillnet sync`.
+With `--apply-promote`, replacement promotion stages and replaces one whole
+skill at a time (copying into staging, removing the existing canonical
+directory, renaming the staged copy into place, then relinking the view),
+preserving mtimes as well as regular-file and nested-directory permissions
+(the promoted skill's root directory uses normal directory-creation
+permissions); there is no per-file three-way merge or crash-atomic
+transactional rollback (an interruption can leave canonical absent or the view
+unlinked). Adoption (`--apply-promote --adopt-new`) copies the new skill into
+canonical and leaves the real view directory in place to be relinked on a later
+sync. Sync diagnostics and `skillnet status` are the inspection surface:
+`skillnet sync` prints both mtimes for `would promote`, short hashes for
 `EqualMtimeDifferentContent` ties, and aggregate view counts (`+N ~N =N -N`,
 where `~` combines all view updates rather than counting promotions separately;
 no `RECONCILIATION.md` manifest or automatic Git commit is produced).
@@ -136,7 +140,7 @@ Promotion flags:
 | Flag                         | Default | Behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ---------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `--apply-promote`            | off     | Executes pending `ViewNewer` outcomes, `--prefer view` tie-breaks, and `--adopt-new` promotions; without it, no would-promote/would-adopt mutation occurs (top-level `sync` prints `would promote` lines and leaves unadopted real directories untouched without a `would-adopt` line).                                                                                                                                                                                                                                                                                                                                              |
-| `--no-promote`               | off     | Disables promotion; non-symlink view entries error as in `0.5.x`. Use for CI and consumer-only hosts.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `--no-promote`               | off     | Disables promotion; in symlink views, non-symlink entries at expected skill names error as in `0.5.x`, while stale real directories are left alone unless `--allow-delete` is also passed (in which case they can be deleted). Use for CI and consumer-only hosts.                                                                                                                                                                                                                                                                                                                                                                   |
 | `--force`                    | off     | Destructively demotes `CanonicalNewer` entries (discarding view content), and resolves `EqualMtimeDifferentContent`/`BothAdvanced` in favor of canonical when paired with `--prefer canonical`. Since `0.6.0`, this is the destructive demote branch, not promotion. In bundle views, `--force` can also replace a real directory at an expected skill name.                                                                                                                                                                                                                                                                         |
 | `--prefer <view\|canonical>` | unset   | Tie-breaker for `EqualMtimeDifferentContent` and `BothAdvanced`. Pass `--apply-promote --prefer view` to promote the view, or `--force --prefer canonical` to destructively discard view edits (`--apply-promote --prefer canonical` alone leaves the conflict pending).                                                                                                                                                                                                                                                                                                                                                             |
 | `--adopt-new`                | off     | Treats `AdoptCandidate` entries as promotion candidates; acts only with `--apply-promote` (copies into canonical without relinking the view on the same pass).                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -144,7 +148,7 @@ Promotion flags:
 | `--scope <SCOPE>`            | unset   | Selects scopes: named scope, `--scope projects`, or `--scope all`. Repeatable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `--all`                      | off     | Alias for `--scope all`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `--link <symlink\|hardlink>` | unset   | Overrides link strategy for this run (global scopes default to symlink; project working copies default to hardlink).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `--dry-run`                  | off     | Global flag. Never mutates and never escalates would-promote work to exit `2`; prints would-\* lines and exits `0`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `--dry-run`                  | off     | Global flag. For top-level `skillnet sync`, previews without mutating, prints `would-*` lines, and exits `0` instead of escalating pending promotions to exit `2` (promotion diagnostics in bundle previews are informational and do not mean `--apply-promote` is supported there). Not every subcommand (such as calibration, usage recording, or hook commands) honors global `--dry-run`.                                                                                                                                                                                                                                        |
 | `--allow-dirty-destination`  | off     | Global flag. Bypasses existing Git cleanliness checks on canonical writes; note that `project remove --prune-mirror` checks `ctx.mirror_root` rather than the project's own repository before deleting `<project>/.skills`, so verify the project repository's cleanliness before pruning.                                                                                                                                                                                                                                                                                                                                           |
 
 `--no-promote` conflicts with both `--apply-promote` and `--force`, keeping
@@ -272,7 +276,9 @@ comparator as `skillnet sync`:
 - `Identical` and `AdoptCandidate` report as Info (do not cause a non-zero
   exit). If a promotion run was interrupted after updating canonical and before
   relinking, the matching view directory reports as `Identical` (Info) and
-  rerunning `skillnet sync` relinks it; a missing link is reported separately.
+  rerunning `skillnet sync` relinks it—unless the view contains a future mtime,
+  which downgrades it to `EqualMtimeDifferentContent` and still requires an
+  explicit `--prefer` tie-break; a missing link is reported separately.
 - `ViewNewer` reports as Warn (non-zero exit).
 - `CanonicalNewer`, `EqualMtimeDifferentContent`, and `BothAdvanced` report as
   Error (non-zero exit).

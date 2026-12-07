@@ -76,8 +76,13 @@ Postgres users keep providing `programs.skillnet.database.url` or `urlFile`.
 For SQLite in Home Manager sessions, override the database location via
 `programs.skillnet.dataDir`: the Home Manager module exports both
 `skillnet_DATA_DIR` and `SKILLNET_DATA_DIR`, which take precedence over
-`[database].path` (unset both data-dir variables if you want an explicit
-`[database].path` to take effect).
+`[database].path`. Unsetting both data-dir variables only uses an explicit
+`[database].path` if the effective `skillnet.toml` actually contains
+`backend = "sqlite"` and `path`, and no higher-priority database URL override
+(`SKILLNET_DATABASE_URL`, `SKILLNET_DB_URL`, `DATABASE_URL`, or `[database].url`)
+wins; setting `programs.skillnet.database.*` alone does not generate that TOML
+(for example, set `programs.skillnet.settings = { };` to enable config
+generation).
 
 Schema files from `data/multi-phase-plan/schema/*.sql` (SQLite) and
 `data/multi-phase-plan/schema-pg/*.sql` (Postgres) are embedded at compile time.
