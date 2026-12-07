@@ -9,7 +9,7 @@ cargo install skillnet
 Common first commands:
 
 ```sh
-skillnet status
+skillnet status --all
 skillnet scope list
 skillnet export
 skillnet view sync --all
