@@ -183,7 +183,7 @@ For SQLite, `$skillnet_DATA_DIR/multi-phase-plan/calibration.sqlite` and then `$
 
 Until the artifact-upload workflow is available, the hosted development shell emits the qualified archive once per runner as `SKILLNET_CONSUMER_ARCHIVE_V1` JSON frames. Each frame carries the file's SHA-256, byte count, chunk count, and index; consumers must reassemble every chunk and verify those fields plus `SHA256SUMS` before extracting (1 MiB per-file transport limit). Ordinary development shells do not emit these frames.
 
-Placing `Skillnet.pkl` at a canonical store root enables manifest-driven composition via the Rust `pklr` integration. Local imports stay confined to that store; environment, network, temp-dir, and glob access are disabled.
+Placing `Skillnet.pkl` at the global canonical store root enables manifest-driven composition via the Rust `pklr` integration (`skillnet sync` plans bundles only for the global scope; project sync does not compose project manifests). Local imports stay confined to that store; environment, network, temp-dir, and glob access are disabled.
 
 A manifest declares `schemaVersion = 1`, `schemaVersion = 2`, or `schemaVersion = 3` and a `skills` mapping. Unlisted skills stay entrypoints; listed skills may set `role = "entrypoint"` or `role = "reference"` and declare `dependencies`. Canonical entrypoint directories receive `defaultDependencies` **in addition to** their explicit `dependencies`, whereas canonical `role = "reference"` directories and canonical entries backed by `source` use only their explicit `dependencies` (which keeps reference entries from depending on themselves through a global default); external manifests keep their own `defaultDependencies` for source-backed entries. In the example below, `graphify-policy` is declared `role = "reference"` (and its directory must exist in the canonical store) so it does not inherit itself:
 
@@ -206,7 +206,7 @@ skills: Mapping<String, Skill> = new {
 }
 ```
 
-Manifest-enabled scopes materialise bundles under `<dataDir>/bundles/<scope>` by default—for CLI sync, the global scope bundles at `<dataDir>/bundles/global`, or `<bundles_root>/global` when `bundles_root` is configured—expose only entrypoints in views, and link dependencies inside each bundle at `.skillnet/deps/<skill>`. Bundle scopes require symlink views; global views link directly to canonical only when no bundle is planned.
+For CLI sync, manifest-driven bundling applies only to the global scope (project sync does not compose project manifests): it materialises the bundle under `<dataDir>/bundles/global` by default, or `<bundles_root>/global` when `bundles_root` is configured, exposes only entrypoints in views, and links dependencies inside the bundle at `.skillnet/deps/<skill>`. Bundle scopes require symlink views; global views link directly to canonical only when no bundle is planned.
 
 Schema version 2 adds optional per-user filtering. `defaultUsers` applies when a skill omits `users`: a skill is unrestricted by user only when neither its own `users` list nor `defaultUsers` is set (explicit per-skill `users` restrictions still apply when `defaultUsers` is omitted, and an explicit empty list denies every user). When a manifest declares access, `skillnet.toml` must set `user` (Home Manager writes `home.username`), and every dependency of a materialised skill must also be granted to that user.
 
