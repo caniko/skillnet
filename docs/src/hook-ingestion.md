@@ -15,19 +15,22 @@ contract.
    cargo install skillnet
    ```
 
-2. Point skillnet at your calibration database. For Postgres, set a supported
-   URL variable:
+2. Point skillnet at your calibration database, and launch Claude Code with the
+   same environment so hook ingestion and queries hit the same store.
+
+   For Postgres, set `SKILLNET_DATABASE_URL` (highest priority; it overrides
+   `SKILLNET_DB_URL`, `DATABASE_URL`, and `[database].url`):
 
    ```sh
-   export DATABASE_URL='postgres://skillnet@localhost/skillnet'
+   export SKILLNET_DATABASE_URL='postgres://skillnet@localhost/skillnet'
    ```
 
-   For SQLite, set the runtime data directory instead (unsetting
-   `skillnet_DATA_DIR` if present, since it takes precedence over
-   `SKILLNET_DATA_DIR`):
+   For SQLite, unset any competing database URL variables (and remove or clear
+   `[database].url` in `skillnet.toml` if set), unset `skillnet_DATA_DIR` (which
+   takes precedence over `SKILLNET_DATA_DIR`), and set `SKILLNET_DATA_DIR`:
 
    ```sh
-   unset skillnet_DATA_DIR
+   unset SKILLNET_DATABASE_URL SKILLNET_DB_URL DATABASE_URL skillnet_DATA_DIR
    export SKILLNET_DATA_DIR="$HOME/.local/share/skillnet"
    ```
 
@@ -38,12 +41,12 @@ contract.
    skillnet hook status
    ```
 
-4. Run a Claude Code skill and inspect recent rows.
+4. Run a Claude Code skill (in that same environment) and inspect recent rows.
 
    For Postgres:
 
    ```sh
-   psql "$DATABASE_URL" -c \
+   psql "$SKILLNET_DATABASE_URL" -c \
      'select skill_name, hook_event, started_at from skill_invocations order by id desc limit 5;'
    ```
 
@@ -54,8 +57,9 @@ contract.
      'select skill_name, hook_event, started_at from skill_invocations order by id desc limit 5;'
    ```
 
-For a catalog-wide, zero-filled report (requires a usable `skillnet.toml`
-configuration; `skillnet hook install` does not create one):
+For a zero-filled report across canonical skill stores (provider-only skills are
+not zero-filled; requires a usable `skillnet.toml` configuration, as
+`skillnet hook install` does not create one):
 
 ```sh
 skillnet usage report --since 90d --format table

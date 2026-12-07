@@ -53,7 +53,7 @@ Cards load from `--packs-dir`, `$AI_SKILLS_REPO/packs`, or the `packs/` director
 
 `trigger` reads JSON from stdin or `--payload-file` (for example, `{"file":"src/lib.rs","diff":"+load().unwrap()"}`). Without event details, `audit` selects advice from the fingerprint's recommended packs; pass `--no-stdin` for an empty audit without reading stdin. Defaults cap output at 20 cards for audit and 2 otherwise; JSON reports the count omitted by the budget as `budget_dropped`. Globs match full repo-relative paths using `globset` defaults (`*` can span `/`). Pass `--session` (defaulting to `CLAUDE_SESSION_ID` when set) to persist the advice budget and cooldown in `${XDG_STATE_HOME:-$HOME/.local/state}/skillnet/trigger-state`, or override with `--state-dir`. Callers inspect the JSON `deny` field rather than the exit code to block an action. `card validate` checks positive and negative fixtures without consuming cooldowns or budget.
 
-Usage reports include every current catalog skill, including zero-use entries; a zero count is only evidence of non-use when harness coverage stayed healthy across the full window. Events store metadata only, and source-event IDs make retries idempotent.
+Usage reports zero-fill skills from canonical stores (provider-only skills are not zero-filled); a zero count is only evidence of non-use when harness coverage stayed healthy across the full window. Events store metadata only, and source-event IDs make retries idempotent.
 
 Harness integrations such as Infernix own adapter and plugin installation. Skillnet owns canonical skills, materialised views, catalogs, and normalized usage events, not external plugin payloads or harness installation policy.
 
@@ -295,7 +295,7 @@ skillnet catalog generate
 Run calibration queries under the `calibration` group:
 
 ```sh
-skillnet calibration analyze --format table
+skillnet calibration analyze --format table   # SQLite backend only
 skillnet calibration proposals --pending
 ```
 

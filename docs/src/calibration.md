@@ -29,7 +29,7 @@ Core subcommands:
 Examples:
 
 ```sh
-skillnet calibration analyze --format table
+skillnet calibration analyze --format table   # SQLite backend only
 skillnet calibration heuristics list
 skillnet calibration walkthrough --dry-run
 skillnet calibration proposals --pending
