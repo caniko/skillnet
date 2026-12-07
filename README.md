@@ -125,7 +125,7 @@ Options:
 - `programs.skillnet.skillsRoot`: canonical mirror destination/VCS working tree; writes `skills_root` in generated `skillnet.toml` and exports `AI_SKILLS_REPO` for compatibility (atlas uses `/data/nvme0/can/canix/projects/repos/owned/github.com/caniko/ai-skills`).
 - `programs.skillnet.mirrorRoot`: legacy mirror destination option; must match `skillsRoot` when both are set.
 - `programs.skillnet.database.backend`: `sqlite` or `postgres` (default `postgres`).
-- `programs.skillnet.database.path`: optional SQLite path; defaults to `<dataDir>/multi-phase-plan/calibration.sqlite`.
+- `programs.skillnet.database.path`: optional SQLite path (defaults to `<dataDir>/multi-phase-plan/calibration.sqlite`); the Home Manager module exports both `skillnet_DATA_DIR` and `SKILLNET_DATA_DIR`, which take precedence over `[database].path`, so Home Manager users should set `programs.skillnet.dataDir` instead (see [Calibration](docs/src/calibration.md#home-manager-consumers) to use an explicit path).
 - `programs.skillnet.database.url`: written into generated `skillnet.toml` when `settings` is declared, or exported as `SKILLNET_DATABASE_URL` for user-managed config.
 - `programs.skillnet.database.urlFile`: reads a Postgres URL from a file at shell initialization time.
 - `programs.skillnet.settings` and `programs.skillnet.catalogSettings`: render `skillnet.toml` and `skillnet.catalog.toml` from Nix.

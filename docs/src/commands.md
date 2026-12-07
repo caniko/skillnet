@@ -202,7 +202,9 @@ want a directory symlink.
 Status-aware sync repairs hardlink working copies:
 
 - missing or foreign working copies are replaced;
-- severed or identical files are losslessly re-linked to canonical;
+- severed byte-identical files are re-linked to canonical (preserving file
+  contents, though local metadata changes such as executable bits can be
+  discarded), while already-identical hardlinks are left alone;
 - **diverged files are destructively replaced from canonical** (plain `sync`
   and `project sync` discard local edits in project working copies without
   `--force`, even if a top-level dry run suggests a flag is needed—reconcile or
