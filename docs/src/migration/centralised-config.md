@@ -231,9 +231,11 @@ activation, except when `bundlesRoot` is unset and `externalManifests` or
   or back up any authored directories in global views before switching.
 - **Dry-run warning:** Because this activation entry invokes `skillnet` directly
   rather than through Home Manager's dry-run-aware `run` helper,
-  `home-manager -n switch` is **not** a safe preview—with `externalManifests`
-  and an existing config, even a dry-run activation can modify global views and
-  delete stale real directories.
+  `home-manager -n switch` is **not** a safe preview for either branch—with a
+  usable config already present, both `settings.templates`-only and
+  `externalManifests` activation can rewrite bundles and global views during
+  dry-run (and the `externalManifests` branch additionally passes
+  `--allow-delete` to prune stale real directories).
 
 Hook installation remains manual. After `home-manager switch`, run
 materialisation and hook workflows explicitly:

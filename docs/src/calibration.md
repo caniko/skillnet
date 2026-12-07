@@ -81,8 +81,8 @@ For SQLite in Home Manager sessions, override the database location via
 `backend = "sqlite"` and `path`, and no higher-priority database URL override
 (`SKILLNET_DATABASE_URL`, `SKILLNET_DB_URL`, `DATABASE_URL`, or `[database].url`)
 wins; setting `programs.skillnet.database.*` alone does not generate that TOML
-(for example, set `programs.skillnet.settings = { };` to enable config
-generation).
+(for example, set `programs.skillnet.settings.global.views = [];` to enable
+config generation).
 
 Schema files from `data/multi-phase-plan/schema/*.sql` (SQLite) and
 `data/multi-phase-plan/schema-pg/*.sql` (Postgres) are embedded at compile time.

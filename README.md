@@ -92,7 +92,7 @@ To declare the `ai-skills` checkout path, set `skillsRoot` (on atlas):
 programs.skillnet.skillsRoot = "/data/nvme0/can/canix/projects/repos/owned/github.com/caniko/ai-skills";
 ```
 
-Setting `skillsRoot` exports `AI_SKILLS_REPO` for compatibility (which ordinary mirror-root resolution does not read); it writes `skills_root` into `skillnet.toml` only when Home Manager generates `skillnet.toml` (for example with `settings = { };`), otherwise set `skills_root` in your user-managed TOML. `skillsRoot` points at the skills checkout and VCS working tree, while `dataDir` holds runtime bundles and local calibration state.
+Setting `skillsRoot` exports `AI_SKILLS_REPO` for compatibility (which ordinary mirror-root resolution does not read); it writes `skills_root` into `skillnet.toml` only when Home Manager generates `skillnet.toml` (for example with `programs.skillnet.settings.global.views = [];`), otherwise set `skills_root` in your user-managed TOML. `skillsRoot` points at the skills checkout and VCS working tree, while `dataDir` holds runtime bundles and local calibration state.
 
 Postgres is the default calibration backend and requires a connection URL. Select SQLite explicitly when needed:
 
@@ -115,7 +115,7 @@ By default, Home Manager does not run `skillnet` commands during activation—ex
 
 - With `settings.templates` only, activation runs `skillnet --allow-dirty-destination sync --scope global --no-promote` (bypassing the destination cleanliness check).
 - With nonempty `externalManifests`, activation adds `--allow-delete` (`skillnet --allow-dirty-destination sync --scope global --no-promote --allow-delete`), which can recursively delete stale real directories from global views. Move or back up any authored directories in global views before running `home-manager switch`.
-- **Dry-run warning:** Because this activation entry invokes `skillnet` directly instead of through Home Manager's dry-run-aware `run` helper, `home-manager -n switch` is **not** a safe preview—with `externalManifests` and an existing config, even a dry-run activation can modify global views and delete stale real directories.
+- **Dry-run warning:** Because this activation entry invokes `skillnet` directly instead of through Home Manager's dry-run-aware `run` helper, `home-manager -n switch` is **not** a safe preview for either branch—with a usable config already present, both `settings.templates`-only and `externalManifests` activation can rewrite bundles and global views during dry-run (and the `externalManifests` branch additionally passes `--allow-delete` to prune stale real directories).
 
 Hook installation remains manual. After a rebuild or `home-manager switch`, run materialisation and hook workflows explicitly:
 
@@ -128,7 +128,7 @@ Options:
 
 - `user`: principal for schema-version-2 manifest access filtering (optional for legacy unrestricted manifests).
 - `programs.skillnet.dataDir`: runtime data directory (written as `data_dir` for both SQLite and Postgres bundles); defaults to `${config.xdg.dataHome}/skillnet`.
-- `programs.skillnet.skillsRoot`: canonical mirror destination/VCS working tree; exports `AI_SKILLS_REPO` for compatibility and writes `skills_root` into generated `skillnet.toml` only when Home Manager generates the TOML (e.g. `settings = { };`; otherwise set `skills_root` in your user-managed TOML).
+- `programs.skillnet.skillsRoot`: canonical mirror destination/VCS working tree; exports `AI_SKILLS_REPO` for compatibility and writes `skills_root` into generated `skillnet.toml` only when Home Manager generates the TOML (e.g. `programs.skillnet.settings.global.views = [];`; otherwise set `skills_root` in your user-managed TOML).
 - `programs.skillnet.mirrorRoot`: legacy mirror destination option; must match `skillsRoot` when both are set.
 - `programs.skillnet.database.backend`: `sqlite` or `postgres` (default `postgres`).
 - `programs.skillnet.database.path`: optional SQLite path (defaults to `<dataDir>/multi-phase-plan/calibration.sqlite`); the Home Manager module exports both `skillnet_DATA_DIR` and `SKILLNET_DATA_DIR`, which take precedence over `[database].path`, so Home Manager users should set `programs.skillnet.dataDir` instead (see [Calibration](docs/src/calibration.md#home-manager-consumers) to use an explicit path).
