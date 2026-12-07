@@ -72,11 +72,12 @@ skillnet calibration heuristics list
 skillnet calibration walkthrough --dry-run
 ```
 
-Postgres users keep providing `programs.skillnet.database.url` or `urlFile`;
-SQLite users keep `backend = "sqlite"` and an absolute `path` when overriding
-the default data directory (note that the Home Manager module exports both
-`skillnet_DATA_DIR` and `SKILLNET_DATA_DIR`, which take precedence over a
-configured `[database].path`).
+Postgres users keep providing `programs.skillnet.database.url` or `urlFile`.
+For SQLite in Home Manager sessions, override the database location via
+`programs.skillnet.dataDir`: the Home Manager module exports both
+`skillnet_DATA_DIR` and `SKILLNET_DATA_DIR`, which take precedence over
+`[database].path` (unset both data-dir variables if you want an explicit
+`[database].path` to take effect).
 
 Schema files from `data/multi-phase-plan/schema/*.sql` (SQLite) and
 `data/multi-phase-plan/schema-pg/*.sql` (Postgres) are embedded at compile time.

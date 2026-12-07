@@ -22,9 +22,12 @@ contract.
    export DATABASE_URL='postgres://skillnet@localhost/skillnet'
    ```
 
-   For SQLite, set the runtime data directory instead:
+   For SQLite, set the runtime data directory instead (unsetting
+   `skillnet_DATA_DIR` if present, since it takes precedence over
+   `SKILLNET_DATA_DIR`):
 
    ```sh
+   unset skillnet_DATA_DIR
    export SKILLNET_DATA_DIR="$HOME/.local/share/skillnet"
    ```
 
@@ -44,10 +47,10 @@ contract.
      'select skill_name, hook_event, started_at from skill_invocations order by id desc limit 5;'
    ```
 
-   For SQLite (using the resolved SQLite file under `SKILLNET_DATA_DIR`):
+   For SQLite (querying the resolved data directory):
 
    ```sh
-   sqlite3 "$SKILLNET_DATA_DIR/multi-phase-plan/calibration.sqlite" \
+   sqlite3 "${skillnet_DATA_DIR:-$SKILLNET_DATA_DIR}/multi-phase-plan/calibration.sqlite" \
      'select skill_name, hook_event, started_at from skill_invocations order by id desc limit 5;'
    ```
 

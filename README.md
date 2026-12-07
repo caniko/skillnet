@@ -167,7 +167,7 @@ backend = "sqlite"
 path = "/home/alice/.local/share/skillnet/multi-phase-plan/calibration.sqlite"
 ```
 
-Without `path`, `skillnet` uses the first set variable — `$skillnet_DATA_DIR/multi-phase-plan/calibration.sqlite`, then `$SKILLNET_DATA_DIR/multi-phase-plan/calibration.sqlite` — or falls back to `$XDG_DATA_HOME/skillnet/multi-phase-plan/calibration.sqlite`.
+For SQLite, `$skillnet_DATA_DIR/multi-phase-plan/calibration.sqlite` and then `$SKILLNET_DATA_DIR/multi-phase-plan/calibration.sqlite` take precedence over `[database].path`; when neither env var nor `path` is set, `skillnet` falls back to `$XDG_DATA_HOME/skillnet/multi-phase-plan/calibration.sqlite`.
 
 ## Pkl skill manifests and bundles
 
