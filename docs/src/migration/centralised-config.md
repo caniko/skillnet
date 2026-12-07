@@ -223,8 +223,7 @@ activation, except when `bundlesRoot` is unset and `externalManifests` or
 `settings.templates` are configured:
 
 - With `settings.templates` only, activation runs
-  `skillnet --allow-dirty-destination sync --scope global --no-promote`
-  (bypassing the destination cleanliness check).
+  `skillnet --allow-dirty-destination sync --scope global --no-promote`.
 - With nonempty `externalManifests`, activation adds `--allow-delete`
   (`skillnet --allow-dirty-destination sync --scope global --no-promote --allow-delete`),
   which can recursively remove stale real directories from global views. Move

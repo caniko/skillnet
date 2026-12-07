@@ -113,7 +113,7 @@ Because `database.url` lands in the Nix store, prefer `database.urlFile` for pro
 
 By default, Home Manager does not run `skillnet` commands during activation—except when `bundlesRoot` is unset and `externalManifests` or `settings.templates` are configured:
 
-- With `settings.templates` only, activation runs `skillnet --allow-dirty-destination sync --scope global --no-promote` (bypassing the destination cleanliness check).
+- With `settings.templates` only, activation runs `skillnet --allow-dirty-destination sync --scope global --no-promote`.
 - With nonempty `externalManifests`, activation adds `--allow-delete` (`skillnet --allow-dirty-destination sync --scope global --no-promote --allow-delete`), which can recursively delete stale real directories from global views. Move or back up any authored directories in global views before running `home-manager switch`.
 - **Dry-run warning:** Because this activation entry invokes `skillnet` directly instead of through Home Manager's dry-run-aware `run` helper, `home-manager -n switch` is **not** a safe preview for either branch—with a usable config already present, both `settings.templates`-only and `externalManifests` activation can rewrite bundles and global views during dry-run (and the `externalManifests` branch additionally passes `--allow-delete` to prune stale real directories).
 
