@@ -290,7 +290,7 @@ skillnet skill list --scope global
 skillnet catalog generate
 ```
 
-`skillnet sync` is dry-run-on-conflict for promotion candidates: a real view directory newer than canonical prints `would promote ...` and exits 2. Rerun with `--apply-promote` to pull it into canonical. See [docs/src/commands.md](docs/src/commands.md) for the full flag table.
+`skillnet sync` is dry-run-on-conflict for promotion candidates: a `ViewNewer` real view directory (strictly newer than canonical, with no future-mtime veto or path divergence) prints `would promote ...` and exits 2. Rerun with `--apply-promote` to pull it into canonical. See [docs/src/commands.md](docs/src/commands.md) for the full flag table.
 
 Run calibration queries under the `calibration` group:
 
@@ -344,7 +344,7 @@ Top-level commands:
 - `catalog`
 - `calibration`
 
-Many scope-aware commands (such as `sync`, `project sync`, and `status`) accept `--scope <name>`, `--scope projects` (every configured project), or `--scope all` (global plus every project); `view` manages only the global scope. `skillnet sync --all` aliases `skillnet sync --scope all`.
+Many scope-aware commands (such as `sync` and `status`) accept `--scope <name>`, `--scope projects` (every configured project), or `--scope all` (global plus every project); `view` manages only the global scope. `skillnet sync --all` aliases `skillnet sync --scope all`. `project sync` does not take `--scope`; select projects with repeatable `--name <NAME>` or `--all`.
 
 `skillnet project list` prints resolved explicit and discovered projects; `skillnet project list --format json` includes `source` on every row and a workspace-relative path for discovery matches (null when unmatched).
 

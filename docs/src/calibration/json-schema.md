@@ -1,7 +1,11 @@
 # Calibration JSON Schema
 
 `skillnet calibration analyze --format json` emits one JSON object, versioned
-independently from `.calibration.json` sidecars.
+independently from `.calibration.json` sidecars. On this revision, `analyze`
+works against the SQLite backend (the analyzer selects uncast
+`CURRENT_TIMESTAMP`, which PostgreSQL returns as `TIMESTAMPTZ` and the
+PostgreSQL row decoder currently rejects before JSON is emitted); the examples
+below reflect SQLite output until the PostgreSQL query is updated.
 
 Since `skillnet` 0.4.0, this output is SemVer-stable:
 

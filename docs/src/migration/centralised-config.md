@@ -284,6 +284,7 @@ Items deferred or unverified from the `0.6.0` design:
   covers the pending `BothAdvanced` outcome; add applied `--prefer view` and
   `--force --prefer canonical` cases.
 - **Unshipped promotion design details:** `would promote` lines currently emit
-  mtimes without `view_sha[..8]`, applied promotions print summary counts
-  rather than per-skill overwrite lines, and canonical replacement stages,
-  removes, and renames rather than performing a crash-atomic swap.
+  mtimes without `view_sha[..8]`, top-level sync prints aggregate view counts
+  (`+N ~N =N -N`, where `~` combines all view updates) rather than per-skill
+  overwrite lines or a separate promotion count, and canonical replacement
+  stages, removes, and renames rather than performing a crash-atomic swap.

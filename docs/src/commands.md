@@ -102,13 +102,15 @@ non-symlink view entry, the comparator checks:
 
 - **Missing canonical sibling** -> `AdoptCandidate` (evaluated before checking
   mtimes).
+- **Future view mtime** (newest mtime ahead of wall clock) -> downgraded to
+  `EqualMtimeDifferentContent` even when content is identical, requiring an
+  explicit `--prefer` tie-break.
 - **Matching content signature** (relative paths, file bytes, and symlink
   targets; executable-bit-only diffs are not included, so mode-only edits can
   be discarded on relink) -> `Identical`, automatically relinked to a symlink.
-- **Future view mtime** (newest mtime ahead of wall clock) -> downgraded to
-  `EqualMtimeDifferentContent`, requiring an explicit `--prefer` tie-break.
-- **Path divergence** (older side has paths absent from the newer side) ->
-  `BothAdvanced`, preventing "newer wins" and requiring `--prefer`.
+- **Path divergence when mtimes differ** (older side has paths absent from the
+  newer side; checked only when mtimes differ) -> `BothAdvanced`, preventing
+  "newer wins" and requiring `--prefer`.
 - **View newer / canonical newer / equal mtime with different content** ->
   `ViewNewer`, `CanonicalNewer`, or `EqualMtimeDifferentContent`.
 
@@ -116,31 +118,34 @@ By default, `skillnet sync` still performs clean symlink updates for other
 entries and automatically relinks `Identical` entries, while printing pending
 promotion/conflict lines and exiting `2` when unresolved entries remain; pass
 global `--dry-run` for a non-mutating preview. With `--apply-promote`,
-promotion stages and replaces one whole skill at a time (copying into staging,
-removing the existing canonical directory, renaming the staged copy into place,
-then relinking the view), preserving mtimes and permissions; there is no
-per-file three-way merge or crash-atomic transactional rollback (an
-interruption can leave canonical absent or the view unlinked). Sync diagnostics
-and `skillnet status` are the inspection surface: `skillnet sync` prints both
-mtimes for `would promote`, short hashes for `EqualMtimeDifferentContent` ties,
-and summary counts for applied promotions (no `RECONCILIATION.md` manifest or
-automatic Git commit is produced).
+replacement promotion stages and replaces one whole skill at a time (copying
+into staging, removing the existing canonical directory, renaming the staged
+copy into place, then relinking the view), preserving mtimes and permissions;
+there is no per-file three-way merge or crash-atomic transactional rollback (an
+interruption can leave canonical absent or the view unlinked). Adoption
+(`--apply-promote --adopt-new`) copies the new skill into canonical and leaves
+the real view directory in place to be relinked on a later sync. Sync
+diagnostics and `skillnet status` are the inspection surface: `skillnet sync`
+prints both mtimes for `would promote`, short hashes for
+`EqualMtimeDifferentContent` ties, and aggregate view counts (`+N ~N =N -N`,
+where `~` combines all view updates rather than counting promotions separately;
+no `RECONCILIATION.md` manifest or automatic Git commit is produced).
 
 Promotion flags:
 
-| Flag                         | Default | Behaviour                                                                                                                                                                                                                                                                               |
-| ---------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--apply-promote`            | off     | Executes pending `ViewNewer` outcomes, `--prefer view` tie-breaks, and `--adopt-new` promotions; without it, no would-promote/would-adopt mutation occurs (top-level `sync` prints `would promote` lines and leaves unadopted real directories untouched without a `would-adopt` line). |
-| `--no-promote`               | off     | Disables promotion; non-symlink view entries error as in `0.5.x`. Use for CI and consumer-only hosts.                                                                                                                                                                                   |
-| `--force`                    | off     | Destructively demotes `CanonicalNewer` entries (discarding view content), and resolves `EqualMtimeDifferentContent`/`BothAdvanced` in favor of canonical when paired with `--prefer canonical`. Since `0.6.0`, this is the destructive demote branch, not promotion.                    |
-| `--prefer <view\|canonical>` | unset   | Tie-breaker for `EqualMtimeDifferentContent` and `BothAdvanced`. Pass `--apply-promote --prefer view` to promote the view, or `--force --prefer canonical` to destructively discard view edits (`--apply-promote --prefer canonical` alone leaves the conflict pending).                |
-| `--adopt-new`                | off     | Treats `AdoptCandidate` entries as promotion candidates; acts only with `--apply-promote`.                                                                                                                                                                                              |
-| `--allow-delete`             | off     | Prunes stale view symlinks (and entries with no canonical sibling under `--no-promote`); in promotion mode, unadopted real skill directories stay untouched unless `--no-promote --allow-delete` is passed.                                                                             |
-| `--scope <SCOPE>`            | unset   | Selects scopes: named scope, `--scope projects`, or `--scope all`. Repeatable.                                                                                                                                                                                                          |
-| `--all`                      | off     | Alias for `--scope all`.                                                                                                                                                                                                                                                                |
-| `--link <symlink\|hardlink>` | unset   | Overrides link strategy for this run (global scopes default to symlink; project working copies default to hardlink).                                                                                                                                                                    |
-| `--dry-run`                  | off     | Global flag. Never mutates and never escalates would-promote work to exit `2`; prints would-\* lines and exits `0`.                                                                                                                                                                     |
-| `--allow-dirty-destination`  | off     | Global flag. Allows canonical writes into dirty Git working trees across every canonical write site, not just `mirror_root`.                                                                                                                                                            |
+| Flag                         | Default | Behaviour                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--apply-promote`            | off     | Executes pending `ViewNewer` outcomes, `--prefer view` tie-breaks, and `--adopt-new` promotions; without it, no would-promote/would-adopt mutation occurs (top-level `sync` prints `would promote` lines and leaves unadopted real directories untouched without a `would-adopt` line).                                                              |
+| `--no-promote`               | off     | Disables promotion; non-symlink view entries error as in `0.5.x`. Use for CI and consumer-only hosts.                                                                                                                                                                                                                                                |
+| `--force`                    | off     | Destructively demotes `CanonicalNewer` entries (discarding view content), and resolves `EqualMtimeDifferentContent`/`BothAdvanced` in favor of canonical when paired with `--prefer canonical`. Since `0.6.0`, this is the destructive demote branch, not promotion. In bundle views, `--force` can also replace a real directory at an expected skill name. |
+| `--prefer <view\|canonical>` | unset   | Tie-breaker for `EqualMtimeDifferentContent` and `BothAdvanced`. Pass `--apply-promote --prefer view` to promote the view, or `--force --prefer canonical` to destructively discard view edits (`--apply-promote --prefer canonical` alone leaves the conflict pending).                                                                             |
+| `--adopt-new`                | off     | Treats `AdoptCandidate` entries as promotion candidates; acts only with `--apply-promote` (copies into canonical without relinking the view on the same pass).                                                                                                                                                                                       |
+| `--allow-delete`             | off     | Prunes stale view symlinks (and entries with no canonical sibling under `--no-promote`). In ordinary promotion-enabled symlink views, unadopted real directories stay untouched unless `--no-promote --allow-delete` is passed; global hardlink views do not preserve authored directories (`--allow-delete` can remove stale real directories even without `--no-promote`), and bundle views protect stale real entries from pruning. |
+| `--scope <SCOPE>`            | unset   | Selects scopes: named scope, `--scope projects`, or `--scope all`. Repeatable.                                                                                                                                                                                                                                                                       |
+| `--all`                      | off     | Alias for `--scope all`.                                                                                                                                                                                                                                                                                                                             |
+| `--link <symlink\|hardlink>` | unset   | Overrides link strategy for this run (global scopes default to symlink; project working copies default to hardlink).                                                                                                                                                                                                                                 |
+| `--dry-run`                  | off     | Global flag. Never mutates and never escalates would-promote work to exit `2`; prints would-\* lines and exits `0`.                                                                                                                                                                                                                                  |
+| `--allow-dirty-destination`  | off     | Global flag. Bypasses existing Git cleanliness checks on canonical writes; note that `project remove --prune-mirror` checks `ctx.mirror_root` rather than the project's own repository before deleting `<project>/.skills`, so verify the project repository's cleanliness before pruning.                                                           |
 
 `--no-promote` conflicts with both `--apply-promote` and `--force`, keeping
 destructive demotion an explicit mode.
@@ -178,8 +183,11 @@ of non-symlink entries (`Identical`, `ViewNewer`, `CanonicalNewer`,
 store and accepts `--link symlink|hardlink` (defaulting to generated symlinks).
 Unlike top-level `skillnet sync`, user-facing `skillnet view sync` enables
 promotion and adoption by default for ordinary global symlink views (preserving
-authored directories and limiting `--allow-delete` to dangling symlinks); in
-bundle mode, promotion is disabled and authored directories are preserved.
+authored directories and limiting `--allow-delete` to stale symlinks). Global
+hardlink views do not preserve authored directories (`--allow-delete` can
+remove stale real directories even in promotion mode). In bundle mode,
+promotion is disabled and stale real entries are protected from pruning, though
+`--force` can replace a real directory at an expected skill name.
 
 `skillnet project sync --all` materialises project working copies at
 `canonical_rel` (default `.agents/skills`) from `<project>/.skills`, then
@@ -225,16 +233,18 @@ Scope selectors:
     "canonical_path": "/home/alice/skills/global",
     "skill_count": 42,
     "drift_entries": 0,
+    "bundle_issues": [],
     "would_promote": 0,
-    "needs_tie_break": 0
+    "needs_tie_break": 0,
+    "drift": []
   }
 ]
 ```
 
-Rows include `would_promote` and `needs_tie_break` counts. Non-symlink drift
-entries may also include `view_mtime_nanos`, `canonical_mtime_nanos`,
-`view_sha`, and `canonical_sha` for read-only inspection of promotion
-decisions.
+Each status row always includes `bundle_issues`, `would_promote`,
+`needs_tie_break`, and `drift`. On drift entries, `view_mtime_nanos`,
+`canonical_mtime_nanos`, `view_sha`, and `canonical_sha` are present but
+nullable (`null` when unset) for read-only inspection of promotion decisions.
 
 ## Doctor
 
@@ -286,8 +296,10 @@ future release).
 Destination root precedence: `--mirror-root`, `SKILLNET_MIRROR_ROOT`,
 `skills_root` in `skillnet.toml`, legacy `mirror_root`, then `.`. For Git
 destinations, `skillnet status` reports branch, origin, and dirty state, and
-writing commands refuse dirty repositories unless `--allow-dirty-destination`
-is passed.
+checked write paths refuse dirty repositories unless `--allow-dirty-destination`
+is passed. Note that `project remove --prune-mirror` checks `ctx.mirror_root`
+rather than the project's own repository before deleting `<project>/.skills`,
+so inspect the project repository before pruning.
 
 The removed `sync pull` auto-commit flow has no replacement since `0.6.0`;
 promotion writes canonical files when applied, and the user commits Git changes
@@ -314,14 +326,15 @@ path = "/abs/path/calibration.sqlite"
 
 Database target precedence, highest first:
 
-| Rank | Source                                       | Result                                                                                              |
-| ---- | -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| 1    | `--database-url <URL>`                       | Postgres                                                                                            |
-| 2    | `SKILLNET_DATABASE_URL` or `SKILLNET_DB_URL` | Postgres                                                                                            |
-| 3    | `[database].url`                             | Postgres                                                                                            |
-| 4    | `SKILLNET_DATA_DIR` or `skillnet_DATA_DIR`   | SQLite at `<dir>/multi-phase-plan/calibration.sqlite`                                               |
-| 5    | `[database].path` with `backend = "sqlite"`  | SQLite at the configured path                                                                       |
-| 6    | no override                                  | Postgres, requiring `database.url`, `SKILLNET_DATABASE_URL`, `SKILLNET_DB_URL`, or `--database-url` |
+| Rank | Source                                                         | Result                                                                                                                                    |
+| ---- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | `--database-url <URL>`                                         | Postgres                                                                                                                                  |
+| 2    | `SKILLNET_DATABASE_URL`, `SKILLNET_DB_URL`, or `DATABASE_URL`  | Postgres (checked in that order)                                                                                                          |
+| 3    | `[database].url`                                               | Postgres                                                                                                                                  |
+| 4    | `skillnet_DATA_DIR` or `SKILLNET_DATA_DIR`                     | SQLite at `<dir>/multi-phase-plan/calibration.sqlite` (`skillnet_DATA_DIR` takes precedence over `SKILLNET_DATA_DIR`)                     |
+| 5    | `[database].path` with `backend = "sqlite"`                    | SQLite at the configured path                                                                                                             |
+| 6    | no override (`backend = "sqlite"`)                             | SQLite at `$XDG_DATA_HOME/skillnet/multi-phase-plan/calibration.sqlite` (falling back to `~/.local/share/skillnet/multi-phase-plan/calibration.sqlite`) |
+| 6    | no override (`backend = "postgres"`, the default)              | Error requiring `database.url`, `SKILLNET_DATABASE_URL`, `SKILLNET_DB_URL`, `DATABASE_URL`, or `--database-url`                           |
 
-If both a database URL and `SKILLNET_DATA_DIR`/`skillnet_DATA_DIR` are set, the
+If both a database URL and `skillnet_DATA_DIR`/`SKILLNET_DATA_DIR` are set, the
 URL wins and `skillnet` prints a warning.

@@ -35,14 +35,24 @@ contract.
    skillnet hook status
    ```
 
-4. Run a Claude Code skill and inspect recent rows:
+4. Run a Claude Code skill and inspect recent rows.
+
+   For Postgres:
 
    ```sh
    psql "$DATABASE_URL" -c \
      'select skill_name, hook_event, started_at from skill_invocations order by id desc limit 5;'
    ```
 
-For a catalog-wide, zero-filled report:
+   For SQLite (using the resolved SQLite file under `SKILLNET_DATA_DIR`):
+
+   ```sh
+   sqlite3 "$SKILLNET_DATA_DIR/multi-phase-plan/calibration.sqlite" \
+     'select skill_name, hook_event, started_at from skill_invocations order by id desc limit 5;'
+   ```
+
+For a catalog-wide, zero-filled report (requires a usable `skillnet.toml`
+configuration; `skillnet hook install` does not create one):
 
 ```sh
 skillnet usage report --since 90d --format table
