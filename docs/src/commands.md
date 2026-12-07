@@ -33,7 +33,7 @@ skillnet project list
 skillnet project list --format json
 skillnet catalog lint
 skillnet calibration heuristics list
-skillnet calibration walkthrough --dry-run
+skillnet calibration walkthrough --dry-run   # SQLite backend only
 skillnet hook status
 ```
 
@@ -274,8 +274,9 @@ Missing configured project repositories emit warnings so partially bootstrapped
 hosts are not flagged as corrupted. Non-symlink view entries are classified
 with the same comparator as `skillnet sync` (automatic relinking and promotion
 guidance below apply only to promotion-enabled symlink views; bundle-view
-classifications are diagnostic only, and ordinary `skillnet sync` rejects a
-real bundle-view entry rather than relinking it):
+classifications are diagnostic only, and ordinary `skillnet sync` rejects real
+bundle-view entries at expected entrypoint names rather than relinking them,
+while preserving stale real entries):
 
 - `Identical` and `AdoptCandidate` report as Info (do not cause a non-zero
   exit). In a promotion-enabled symlink view, if a promotion run was

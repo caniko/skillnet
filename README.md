@@ -290,7 +290,7 @@ skillnet skill list --scope global
 skillnet catalog generate
 ```
 
-`skillnet sync` is dry-run-on-conflict for promotion candidates: a `ViewNewer` real view directory (strictly newer than canonical, with no future-mtime veto or path divergence) prints `would promote ...` and exits 2. Rerun with `--apply-promote` to pull it into canonical. See [docs/src/commands.md](docs/src/commands.md) for the full flag table.
+In promotion-enabled symlink views, `skillnet sync` reports `ViewNewer` candidates without promoting them and exits 2, but may still update other entries. Use `skillnet --dry-run sync` for a non-mutating preview. Rerun with `--apply-promote` to pull candidates into canonical. See [docs/src/commands.md](docs/src/commands.md) for the full flag table.
 
 Run calibration queries under the `calibration` group:
 

@@ -29,9 +29,9 @@ Core subcommands:
 Examples:
 
 ```sh
-skillnet calibration analyze --format table   # SQLite backend only
+skillnet calibration analyze --format table       # SQLite backend only
 skillnet calibration heuristics list
-skillnet calibration walkthrough --dry-run
+skillnet calibration walkthrough --dry-run        # SQLite backend only
 skillnet calibration proposals --pending
 ```
 
@@ -69,10 +69,10 @@ home-manager switch
 skillnet --version
 skillnet calibration migrate
 skillnet calibration heuristics list
-skillnet calibration walkthrough --dry-run
 ```
 
-Postgres users keep providing `programs.skillnet.database.url` or `urlFile`.
+On SQLite, you can also run `skillnet calibration walkthrough --dry-run` (SQLite
+backend only). Postgres users keep providing `programs.skillnet.database.url` or `urlFile`.
 For SQLite in Home Manager sessions, override the database location via
 `programs.skillnet.dataDir`: the Home Manager module exports both
 `skillnet_DATA_DIR` and `SKILLNET_DATA_DIR`, which take precedence over
