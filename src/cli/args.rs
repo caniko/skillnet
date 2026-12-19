@@ -341,6 +341,7 @@ pub(crate) struct CalibrationArgs {
 }
 
 #[derive(Debug, Subcommand)]
+#[allow(clippy::large_unopt_stack_frames)]
 #[command(disable_help_subcommand = true)]
 pub(crate) enum CalibrationCommand {
     /// Read a plan sidecar and record plan metadata.
