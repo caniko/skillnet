@@ -2,7 +2,7 @@
   description = "skillnet AI skill mirror manager";
 
   inputs = {
-    harbor-rs.url = "git+https://github.com/caniko/harbor-rs.git?ref=trunk&rev=3017b628b3a0603c2ebf7347a46951e8457ad414";
+    harbor-rs.url = "git+https://github.com/caniko/harbor-rs.git?ref=trunk&rev=d43ae828e6c33744f744b1d84df8e632c6cee4a9";
 
     nixpkgs.follows = "harbor-rs/nixpkgs";
     rust-overlay.follows = "harbor-rs/rust-overlay";
@@ -26,7 +26,7 @@
     };
     plinth = {
       # Includes Harbor's private build-scoped cache fallback for hosted docs.
-      url = "git+https://github.com/caniko/plinth.git?ref=trunk&rev=ed2424518f888bfb06b3cf4f11101bffe1b740e4";
+      url = "git+https://github.com/caniko/plinth.git?ref=trunk&rev=189572e2740296244ac5ebd2f6a6d3ed0c767cf0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
@@ -212,27 +212,28 @@
         inherit mkBundle pkgs;
         skillnetVersion = package.version;
       };
-      bundleCheck = assert self.lib.${system}.externalManifestSupport;
-      assert self.lib.${system}.externalProviderSupport;
-      assert self.lib.${system}.hostSelectionSupport;
-      assert self.lib.hostSelectionSupport;
-      assert builtins.isFunction self.lib.${system}.mkBundle;
-        pkgs.runCommand "skillnet-bundle-check" {
-          bundle = mkBundle {
-            canonical = builtins.path {
-              path = ./nix/test-bundle-source;
-              name = "skillnet-test-bundle-source";
+      bundleCheck =
+        assert self.lib.${system}.externalManifestSupport;
+        assert self.lib.${system}.externalProviderSupport;
+        assert self.lib.${system}.hostSelectionSupport;
+        assert self.lib.hostSelectionSupport;
+        assert builtins.isFunction self.lib.${system}.mkBundle;
+          pkgs.runCommand "skillnet-bundle-check" {
+            bundle = mkBundle {
+              canonical = builtins.path {
+                path = ./nix/test-bundle-source;
+                name = "skillnet-test-bundle-source";
+              };
+              user = "can";
             };
-            user = "can";
-          };
-        } ''
-          test -L "$bundle/view/demo"
-          test ! -e "$bundle/view/shared"
-          test -f "$bundle/bundles/global/demo/SKILL.md"
-          test ! -L "$bundle/bundles/global/demo/SKILL.md"
-          test -L "$bundle/bundles/global/demo/.skillnet/deps/shared"
-          touch "$out"
-        '';
+          } ''
+            test -L "$bundle/view/demo"
+            test ! -e "$bundle/view/shared"
+            test -f "$bundle/bundles/global/demo/SKILL.md"
+            test ! -L "$bundle/bundles/global/demo/SKILL.md"
+            test -L "$bundle/bundles/global/demo/.skillnet/deps/shared"
+            touch "$out"
+          '';
     in {
       packages =
         {

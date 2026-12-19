@@ -192,7 +192,7 @@ pub(super) fn card_stats(target: DbTarget, since: Option<&str>, format: UsageFor
 }
 
 fn read_through_rate(injected: i64, read: i64) -> Option<f64> {
-    (injected > 0).then(|| read as f64 / injected as f64)
+    (injected > 0).then_some(read as f64 / injected as f64)
 }
 
 fn format_rate(rate: Option<f64>) -> String {

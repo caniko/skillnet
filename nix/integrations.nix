@@ -27,7 +27,8 @@
     assert lib.assertMsg (validName name) "Skillnet: invalid command name ${toJSON name}";
     assert lib.assertMsg (match ".*[^[:space:]].*" description != null) "Skillnet: ${name} needs a description";
     assert lib.assertMsg (elem harness supportedHarnesses) "Skillnet: unsupported harness ${toJSON harness}";
-    assert lib.assertMsg (body != null || follow != null) "Skillnet: ${name} needs body or follow"; let
+    assert lib.assertMsg (body != null || follow != null) "Skillnet: ${name} needs body or follow";
+    let
       readPrefix =
         if readFirst == []
         then "Follow"
