@@ -1,3 +1,8 @@
+#![allow(
+    clippy::large_unopt_stack_frames,
+    reason = "clap derive macro generates large stack frames for subcommand enums"
+)]
+
 use camino::Utf8PathBuf;
 use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
 use clap_complete::Shell;
@@ -341,7 +346,6 @@ pub(crate) struct CalibrationArgs {
 }
 
 #[derive(Debug, Subcommand)]
-#[allow(clippy::large_unopt_stack_frames)]
 #[command(disable_help_subcommand = true)]
 pub(crate) enum CalibrationCommand {
     /// Read a plan sidecar and record plan metadata.
